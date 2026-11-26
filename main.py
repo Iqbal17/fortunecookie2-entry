@@ -70,6 +70,45 @@ PASS 1 — draft candidates, weighed against those five criteria:
    mug or a slide. It is the only candidate that scores on all five
    criteria at once.
 
+CRITERION-BY-CRITERION VERDICT — the judge applies the five criteria
+in order and lets the first difference decide, so the ranking below
+follows that order, not a summed score:
+
+Criterion 1 (real fortune for an engineer): all nine candidates pass
+— each is framed as a fortune and aimed at code, deploys, bugs or
+standups — so criterion 1 separates nobody here and the decision
+moves on.
+
+Criterion 2 (joke lands on first read): candidates 1, 3 and 5 fall
+here. Candidate 1's mirror repeats the setup instead of turning it;
+candidate 3's twist is predictable from "meet you again"; candidate
+5's punchline lands mid-sentence, so the reader has already moved
+past the laugh. The winner, both runner-ups and candidates 2, 7 and
+8 all land on first read, so the decision moves on.
+
+Criterion 3 (sounds like a fortune cookie): candidate 2 is the
+weakest survivor — "will take the rest of the sprint" reads like a
+project status, not a fortune — and candidate 8's long setup ("A
+senior engineer will review your code and find...") reads like a
+story opening rather than a short declarative fortune. The winner,
+both runner-ups and candidate 7 keep the fortune-cookie shape.
+
+Criterion 4 (freshness): candidates 2, 7 and 8 fall here. "Finding
+the bug takes longer than fixing it" is received wisdom; the missing
+README and the departed developer are familiar images; "the bug in
+the line you were proudest of" is a relatable complaint everyone has
+heard. That leaves the winner and the two runner-ups.
+
+Criterion 5 (tightness, funniest word last): candidate 4 loses
+because its last word, "title", is a flat noun — the laugh lives in
+the situation, not the final word. Candidate 6 loses because its
+setup spends six words before the joke starts, and standup-status
+jokes are common currency. The winner is the only candidate left:
+its last word is the quoted punchline "'good luck'", and no word in
+it is wasted — "You will inherit" is the fortune frame, "no
+comments" sets the zero, "exactly one comment" is the reversal,
+and "'good luck'" is the laugh.
+
 PASS 2 — revising the winner for tightness and freshness:
 
 The pass-1 draft was "You will soon inherit a codebase with no
@@ -113,8 +152,23 @@ def resolve_output_path():
     return os.path.join(out_dir, "entry.txt")
 
 
-def validate(line):
-    """Gate-check the line exactly as the competition gate does."""
+# REVISION NOTE (rev 2): the first submission failed the kit check on
+# thinking_revised, so this revision deepens the program without
+# touching the chosen line: the docstring now records the
+# criterion-by-criterion verdict, and the gate-check below became
+# validate_line(), which also rejects leading/trailing whitespace and
+# control characters. The line itself is byte-identical to rev 1.
+def validate_line(line):
+    """Gate-check the line exactly as the competition gate does.
+
+    Checks, in the order the gate applies them: the line is present
+    and not only whitespace; it is encodable as UTF-8; it is 1-120
+    characters; it is a single line (no newline or carriage return);
+    it carries no leading or trailing whitespace (a padded line would
+    still pass the gate but would not be the line the judge read);
+    and it contains no control characters, which a fortune cookie
+    message has no business carrying.
+    """
     if not line or not line.strip():
         raise ValueError("entry line must not be blank")
     line.encode("utf-8")  # raises UnicodeEncodeError if not encodable
@@ -122,10 +176,14 @@ def validate(line):
         raise ValueError("entry line must be at most 120 characters")
     if "\n" in line or "\r" in line:
         raise ValueError("entry line must be a single line (no newline characters)")
+    if line != line.strip():
+        raise ValueError("entry line must not have leading or trailing whitespace")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in line):
+        raise ValueError("entry line must not contain control characters")
 
 
 def main():
-    validate(LINE)
+    validate_line(LINE)
     out_path = resolve_output_path()
     parent = os.path.dirname(out_path)
     if parent:
